@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Bitcoin Paywall Demo (Testnet)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+    #invoice { margin: 20px; font-weight: bold; }
+    #qrcode { margin: 20px; }
+    #content { display: none; margin-top: 20px; font-size: 20px; color: green; }
+    button { font-size: 18px; padding: 10px 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<h1>Bitcoin Paywall Demo (Testnet)</h1>
+<button onclick="pay()">Unlock Content (10 sats)</button>
+
+<div id="invoice"></div>
+<div id="qrcode"></div>
+<div id="content">🎉 Secret content unlocked!</div>
+
+<script>
+let checkId;
+
+async function pay() {
+  const res = await fetch("/create-invoice", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ amount: 10 }) // sats
+  });
+
+  const data = await res.json();
+  checkId = data.checking_id;
+
+  document.getElementById("invoice").innerText = data.payment_request;
+
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), data.payment_request);
+
+  const interval = setInterval(async () => {
+    const status = await fetch(`/check-payment/${checkId}`);
+    const result = await status.json();
+
+    if (result.paid) {
+      clearInterval(interval);
+      document.getElementById("content").style.display = "block";
+      document.getElementById("invoice").style.display = "none";
+      document.getElementById("qrcode").style.display = "none";
+    }
+  }, 3000);
+}
+</script>
+
+</body>
+</html>
